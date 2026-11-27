@@ -68,6 +68,43 @@ type Preset struct {
 	GPU  Curve  `json:"gpu"`
 }
 
+// builtinCurves 飞智空间站 BS2Pro 的默认曲线（IntelligentThermalConfig 默认值），按供电与模式。
+// 官方程序未安装时使用；静音/性能两套，CPU 与 GPU 相同。
+var builtinCurves = map[string][2]Curve{
+	"5v": {
+		{{30, 1300}, {40, 1300}, {50, 1700}, {60, 2100}, {70, 2400}, {80, 2700}, {90, 2700}, {100, 2700}},
+		{{30, 1300}, {40, 1700}, {50, 2100}, {60, 2400}, {70, 2700}, {80, 2700}, {90, 2700}, {100, 2700}},
+	},
+	"9v": {
+		{{30, 1300}, {40, 1300}, {50, 1700}, {60, 2100}, {70, 2700}, {80, 3000}, {90, 3300}, {100, 3300}},
+		{{30, 1700}, {40, 1700}, {50, 2100}, {60, 2700}, {70, 3300}, {80, 3300}, {90, 3300}, {100, 3300}},
+	},
+	"20v": {
+		{{30, 1300}, {40, 1300}, {50, 1700}, {60, 2100}, {70, 2700}, {80, 3000}, {90, 3300}, {100, 3500}},
+		{{30, 1700}, {40, 1700}, {50, 2100}, {60, 2700}, {70, 3300}, {80, 3500}, {90, 4000}, {100, 4000}},
+	},
+}
+
+// BuiltinPresets 内置的官方默认曲线（不依赖飞智空间站）。
+func BuiltinPresets(power string) []Preset {
+	c, ok := builtinCurves[power]
+	if !ok {
+		c = builtinCurves["5v"]
+	}
+	return []Preset{
+		{Name: "静音模式", CPU: c[0], GPU: c[0]},
+		{Name: "性能模式", CPU: c[1], GPU: c[1]},
+	}
+}
+
+// Presets 优先读取飞智空间站的曲线配置（含用户在官方程序里的修改），没有安装时用内置默认。
+func Presets(power string) []Preset {
+	if p, _, err := OfficialPresets(power); err == nil && len(p) > 0 {
+		return p
+	}
+	return BuiltinPresets(power)
+}
+
 // OfficialPresets 读取官方配置中 BS2Pro 的所有曲线（按供电），以及官方当前所选序号。
 func OfficialPresets(power string) ([]Preset, int, error) {
 	var cfg struct {
@@ -200,41 +237,20 @@ func loadCurves(o Options, power string) (cpu, gpu Curve, name string) {
 		}
 		fmt.Printf("[曲线] 读取 %s 失败（%v），改用官方曲线\n", o.CurveFile, err)
 	}
-	var cfg struct {
-		CoolerTypes map[string]struct {
-			SelectedMode  int `json:"selectedMode"`
-			FanSpeedModes []struct {
-				Name      string `json:"name"`
-				PowerMode map[string]struct {
-					CPU Curve `json:"cpu"`
-					GPU Curve `json:"gpu"`
-				} `json:"powerMode"`
-			} `json:"fanSpeedModes"`
-		} `json:"coolerTypes"`
+	presets, selected, err := OfficialPresets(power)
+	src := "飞智空间站配置"
+	if err != nil || len(presets) == 0 {
+		presets, selected, src = BuiltinPresets(power), 0, "内置"
 	}
-	b, err := os.ReadFile(OfficialCfg)
-	if err == nil {
-		b = []byte(strings.TrimPrefix(string(b), "\ufeff"))
-		err = json.Unmarshal(b, &cfg)
+	mode := selected
+	if o.Mode >= 0 {
+		mode = o.Mode
 	}
-	if c, ok := cfg.CoolerTypes["BS2Pro"]; err == nil && ok {
-		mode := c.SelectedMode
-		if o.Mode >= 0 {
-			mode = o.Mode
-		}
-		if mode < len(c.FanSpeedModes) {
-			m := c.FanSpeedModes[mode]
-			pm, ok := m.PowerMode[power]
-			if !ok {
-				pm = m.PowerMode["5v"]
-			}
-			if len(pm.CPU) > 0 {
-				return pm.CPU, pm.GPU, fmt.Sprintf("官方「%s」%s", m.Name, power)
-			}
-		}
+	if mode >= len(presets) {
+		mode = 0
 	}
-	fmt.Printf("[曲线] 读取官方配置失败（%v），使用内置默认曲线\n", err)
-	return DefaultCurve, DefaultCurve, "内置默认"
+	p := presets[mode]
+	return p.CPU, p.GPU, fmt.Sprintf("%s「%s」%s", src, p.Name, power)
 }
 
 type controller struct {

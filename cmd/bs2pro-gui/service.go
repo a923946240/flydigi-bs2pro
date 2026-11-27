@@ -99,16 +99,12 @@ func NewService(cfg Config) *Service {
 	return s
 }
 
-// loadPresets 按供电加载官方曲线；读不到时用内置默认。
+// loadPresets 按供电加载曲线预设：有飞智空间站配置时用它，否则用内置的官方默认曲线。
 func (s *Service) loadPresets(power string) {
 	if power == "" {
 		power = "5v"
 	}
-	if p, _, err := fancurve.OfficialPresets(power); err == nil && len(p) > 0 {
-		s.presets = p
-	} else {
-		s.presets = []fancurve.Preset{{Name: "内置默认", CPU: fancurve.DefaultCurve, GPU: fancurve.DefaultCurve}}
-	}
+	s.presets = fancurve.Presets(power)
 }
 
 func (s *Service) applyGovernorCfg() {
