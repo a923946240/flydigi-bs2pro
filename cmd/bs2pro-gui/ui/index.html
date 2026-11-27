@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BS2 Pro 控制面板</title>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#ffffff; --panel2:#f0f2f5; --line:#e2e5ea; --text:#1b1f24; --muted:#6b7280;
+  --accent:#2563eb; --accent-soft:#dbe6fd; --ok:#16a34a; --warn:#d97706; --bad:#dc2626;
+  --cpu:#e8590c; --gpu:#7c3aed; --rpm:#2563eb; --shadow:0 1px 2px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121417; --panel:#1b1e23; --panel2:#23272e; --line:#2f343c; --text:#e7e9ec; --muted:#9aa1ab;
+    --accent:#5b8cff; --accent-soft:#1f2b48; --ok:#34c26b; --warn:#f0a43a; --bad:#f26464;
+    --cpu:#ff8a4c; --gpu:#a78bfa; --rpm:#5b8cff; --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font:14px/1.5 "Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",sans-serif;user-select:none}
+.app{display:flex;height:100vh}
+nav{width:176px;flex:none;padding:18px 12px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line);background:var(--panel)}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
+.brand svg{flex:none}
+.brand b{font-size:15px}
+.brand small{display:block;color:var(--muted);font-size:12px;line-height:1.2}
+nav button{all:unset;cursor:pointer;padding:9px 12px;border-radius:8px;color:var(--muted);display:flex;gap:10px;align-items:center}
+nav button:hover{background:var(--panel2);color:var(--text)}
+nav button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+nav .grow{flex:1}
+.conn{font-size:12px;color:var(--muted);padding:8px 12px;display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)} .dot.wait{background:var(--warn)}
+main{flex:1;overflow:auto;padding:22px 26px 30px}
+h1{font-size:20px;margin:0 0 16px;font-weight:650}
+h2{font-size:13px;margin:0 0 12px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.page{display:none}.page.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow);margin-bottom:14px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))} .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:760px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}}
+.banner{border-radius:10px;padding:10px 14px;margin-bottom:14px;display:none;font-size:13px}
+.banner.warn{display:block;background:color-mix(in srgb,var(--warn) 14%,transparent);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
+.banner.bad{display:block;background:color-mix(in srgb,var(--bad) 12%,transparent);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent)}
+.hero{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap}
+.big{font-size:52px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.big small{font-size:16px;font-weight:500;color:var(--muted);margin-left:6px;letter-spacing:0}
+.sub{color:var(--muted);font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600}
+.bar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .6s}
+.stat .v{font-size:24px;font-weight:650;font-variant-numeric:tabular-nums}
+.stat .k{color:var(--muted);font-size:12px}
+canvas{display:block;width:100%}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
+.seg{display:inline-flex;background:var(--panel2);border-radius:9px;padding:3px;gap:2px}
+.seg button{all:unset;cursor:pointer;padding:6px 14px;border-radius:7px;color:var(--muted);font-size:13px}
+.seg button.on{background:var(--panel);color:var(--text);font-weight:600;box-shadow:var(--shadow)}
+.seg button:hover:not(.on){color:var(--text)}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.gears{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.gear{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center;background:var(--panel)}
+.gear b{display:block;font-size:22px}
+.gear span{color:var(--muted);font-size:12px}
+.gear.on{border-color:var(--accent);background:var(--accent-soft)}
+.gear.on b{color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{all:unset;cursor:pointer;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--muted)}
+.pill.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);font-weight:600}
+.switch{position:relative;width:38px;height:22px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;border-radius:11px;background:var(--line);transition:.2s;cursor:pointer}
+.switch span::after{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.switch input:checked+span{background:var(--accent)}
+.switch input:checked+span::after{transform:translateX(16px)}
+.set{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+.set:first-of-type{border-top:0;padding-top:2px}
+.set .t{font-weight:550}.set .d{color:var(--muted);font-size:12px}
+.btn{all:unset;cursor:pointer;padding:8px 16px;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;font-size:13px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:var(--panel2);color:var(--text)}
+.btn:disabled,.btn[disabled]{opacity:.5;pointer-events:none}
+.effects{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.effect{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;font-size:13px}
+.effect.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.colors{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.colors input[type=color]{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--panel);cursor:pointer}
+.mini{all:unset;cursor:pointer;width:30px;height:30px;border-radius:8px;border:1px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-size:18px}
+.ring{position:relative;width:150px;height:150px;margin:auto}
+.ring i{position:absolute;width:26px;height:26px;border-radius:50%;left:50%;top:50%;margin:-13px;box-shadow:0 0 14px var(--glow,transparent);background:#000;transition:background .25s linear,box-shadow .25s linear}
+.ring::after{content:"BS2 Pro";position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:12px}
+select,input[type=number]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:5px 8px;font:inherit}
+.toast{position:fixed;right:20px;bottom:20px;padding:10px 16px;border-radius:9px;background:var(--text);color:var(--bg);font-size:13px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none;max-width:420px}
+.toast.show{opacity:1;transform:none}
+.toast.err{background:var(--bad);color:#fff}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;font-size:13px}
+.kv span:nth-child(odd){color:var(--muted)}
+.muted{color:var(--muted)}
+.hint{font-size:12px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav>
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="var(--accent)"/><g fill="#fff"><circle cx="16" cy="16" r="3.4"/><path d="M16 5c3.6 0 5 2.6 3.4 5.6L17.6 13c-.7.1-1.4.1-2 .4L14 9.4C13.4 7 14 5 16 5z"/><path d="M16 5c3.6 0 5 2.6 3.4 5.6L17.6 13c-.7.1-1.4.1-2 .4L14 9.4C13.4 7 14 5 16 5z" transform="rotate(120 16 16)"/><path d="M16 5c3.6 0 5 2.6 3.4 5.6L17.6 13c-.7.1-1.4.1-2 .4L14 9.4C13.4 7 14 5 16 5z" transform="rotate(240 16 16)"/></g></svg>
+      <div><b>BS2 Pro</b><small>散热器控制</small></div>
+    </div>
+    <button data-p="overview" class="on">概览</button>
+    <button data-p="fan">风扇</button>
+    <button data-p="light">灯效</button>
+    <button data-p="settings">设置</button>
+    <div class="grow"></div>
+    <div class="conn"><span class="dot" id="connDot"></span><span id="connText">连接中…</span></div>
+  </nav>
+
+  <main>
+    <div class="banner" id="banner"></div>
+
+    <!-- 概览 -->
+    <section class="page on" id="p-overview">
+      <h1>概览</h1>
+      <div class="card">
+        <div class="hero">
+          <div>
+            <div class="sub">风扇转速</div>
+            <div class="big"><span id="rpm">--</span><small>rpm</small></div>
+          </div>
+          <div style="padding-bottom:6px">
+            <div class="sub">目标 <b id="tgt">--</b> rpm · 上限 <span id="cap">--</span></div>
+            <div style="margin-top:6px"><span class="chip" id="modeChip">--</span></div>
+          </div>
+        </div>
+        <div class="bar"><i id="rpmBar" style="width:0"></i></div>
+      </div>
+      <div class="grid g4">
+        <div class="card stat"><div class="k">CPU 温度</div><div class="v" id="cpuT" style="color:var(--cpu)">--</div></div>
+        <div class="card stat"><div class="k">GPU 温度</div><div class="v" id="gpuT" style="color:var(--gpu)">--</div></div>
+        <div class="card stat"><div class="k">供电</div><div class="v" id="pwr">--</div></div>
+        <div class="card stat"><div class="k">固件</div><div class="v" id="fw">--</div></div>
+      </div>
+      <div class="card">
+        <h2>最近 5 分钟</h2>
+        <canvas id="chart" height="190"></canvas>
+        <div class="legend"><span style="--c:var(--rpm)">转速（左轴）</span><span style="--c:var(--cpu)">CPU °C（右轴）</span><span style="--c:var(--gpu)">GPU °C（右轴）</span></div>
+      </div>
+    </section>
+
+    <!-- 风扇 -->
+    <section class="page" id="p-fan">
+      <h1>风扇</h1>
+      <div class="card">
+        <div class="row between">
+          <div class="seg" id="modeSeg">
+            <button data-m="auto">温控自动</button>
+            <button data-m="fixed">固定转速</button>
+            <button data-m="gear">手动档位</button>
+          </div>
+          <span class="sub" id="fanNow"></span>
+        </div>
+      </div>
+
+      <div class="card" id="autoBox">
+        <div class="row between" style="margin-bottom:12px">
+          <div class="pills" id="presets"></div>
+          <label class="row sub" style="gap:8px">阶梯曲线 <span class="switch"><input type="checkbox" id="stepSw"><span></span></span></label>
+        </div>
+        <div class="row between" style="margin-bottom:8px">
+          <div class="seg" id="curveSeg"><button data-c="cpu" class="on">CPU 曲线</button><button data-c="gpu">GPU 曲线</button></div>
+          <label class="row sub" style="gap:8px">GPU 使用独立曲线 <span class="switch"><input type="checkbox" id="sepSw"><span></span></span></label>
+        </div>
+        <canvas id="curve" height="260" style="cursor:ns-resize;touch-action:none"></canvas>
+        <div class="hint">上下拖动圆点调整转速，拖动后自动切换到「我的曲线」并立即生效。竖线是当前温度，横线是当前目标转速。</div>
+      </div>
+
+      <div class="card" id="fixedBox">
+        <div class="row between"><h2 style="margin:0">固定转速</h2><b id="fixedVal" style="font-size:18px">--</b></div>
+        <input type="range" id="fixedR" min="1300" max="4000" step="100" style="margin-top:14px">
+        <div class="row between sub"><span>1300</span><span id="fixedMax">4000</span></div>
+      </div>
+
+      <div class="card" id="gearBox">
+        <div class="gears" id="gears"></div>
+        <div class="hint">档位转速由设备固件决定（静音约 1700、标准约 2400、性能约 3000、狂暴约 4000 rpm）。</div>
+      </div>
+    </section>
+
+    <!-- 灯效 -->
+    <section class="page" id="p-light">
+      <h1>灯效</h1>
+      <div class="grid g2">
+        <div class="card">
+          <h2>效果</h2>
+          <div class="effects" id="effects"></div>
+          <div id="colorBox" style="margin-top:18px">
+            <h2>颜色</h2>
+            <div class="colors" id="colors"></div>
+          </div>
+          <div id="smartBox" style="margin-top:18px">
+            <h2>温控档位</h2>
+            <div class="seg" id="smartSeg"></div>
+            <div class="hint">由设备内置：灯色随温度档位变化。</div>
+          </div>
+          <div id="speedBox" style="margin-top:18px">
+            <h2>速度</h2>
+            <div class="seg" id="speedSeg"><button data-s="fast">快</button><button data-s="medium">中</button><button data-s="slow">慢</button></div>
+          </div>
+          <div id="brightBox" style="margin-top:18px">
+            <div class="row between"><h2 style="margin:0">亮度</h2><span id="brightVal" class="sub"></span></div>
+            <input type="range" id="brightR" min="0" max="100" step="5" style="margin-top:10px">
+          </div>
+        </div>
+        <div class="card">
+          <h2>预览</h2>
+          <div class="ring" id="ring"></div>
+          <div class="hint" style="text-align:center">示意动画，实际以设备为准</div>
+          <div class="row" style="margin-top:22px;justify-content:center">
+            <button class="btn" id="applyLight">应用到设备</button>
+            <button class="btn ghost" id="lightOn">开灯</button>
+            <button class="btn ghost" id="lightOff">关灯</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 设置 -->
+    <section class="page" id="p-settings">
+      <h1>设置</h1>
+      <div class="card">
+        <h2>设备</h2>
+        <div class="set"><div><div class="t">上电自动启动</div><div class="d">接通电源后风扇自动开始工作</div></div><span class="switch"><input type="checkbox" id="autoStartSw"><span></span></span></div>
+        <div class="set"><div><div class="t">智能启停</div><div class="d">电脑开关机时联动启停</div></div><div class="seg" id="smartStopSeg"><button data-v="0">关</button><button data-v="1">即时</button><button data-v="2">延时</button></div></div>
+        <div class="set"><div><div class="t">档位指示灯</div><div class="d">显示当前档位的指示灯</div></div><span class="switch"><input type="checkbox" id="gearLedSw"><span></span></span></div>
+      </div>
+      <div class="card">
+        <h2>温控调速</h2>
+        <div class="set"><div><div class="t">温度平滑 <span class="muted" id="smoothVal"></span></div><div class="d">越小越平稳，越大反应越快</div></div><input type="range" id="smoothR" min="0.1" max="1" step="0.05" style="width:180px"></div>
+        <div class="set"><div><div class="t">降速延迟</div><div class="d">温度持续下降多少秒后才降速</div></div><span><input type="number" id="downDelay" min="0" max="120" step="1" style="width:72px"> 秒</span></div>
+        <div class="set"><div><div class="t">单次降速幅度</div><div class="d">每次最多降低的转速</div></div><span><input type="number" id="downStep" min="100" max="2000" step="100" style="width:84px"> rpm</span></div>
+        <div class="set"><div><div class="t">退出时恢复档位</div><div class="d">退出本程序后设备回到该档位</div></div><select id="exitGear"><option value="1">档位 1 静音</option><option value="2">档位 2 标准</option><option value="3">档位 3 性能</option><option value="4">档位 4 狂暴</option></select></div>
+      </div>
+      <div class="card">
+        <h2>应用</h2>
+        <div class="set"><div><div class="t">开机时启动</div><div class="d">登录 Windows 后自动在托盘运行</div></div><span class="switch"><input type="checkbox" id="loginSw"><span></span></span></div>
+        <div class="set" style="display:block">
+          <div class="kv">
+            <span>设备地址</span><span id="addr">--</span>
+            <span>CPU 温度来源</span><span id="cpuSrc">--</span>
+            <span>说明</span><span>关闭窗口后程序在托盘继续运行；运行时请勿同时打开飞智空间站</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+// Go 端异步执行，结果经 window.__bs2cb 回传
+const pending = new Map(); let seq = 0;
+window.__bs2cb = (id, ok, data) => {
+  const p = pending.get(id); if (!p) return; pending.delete(id);
+  ok ? p.res(data) : p.rej(new Error(data));
+};
+const call = (m, a) => new Promise((res, rej) => {
+  if (!window.bs2post) return rej(new Error("后端未就绪"));
+  const id = ++seq; pending.set(id, { res, rej });
+  window.bs2post(id, m, a ?? null).catch(e => { pending.delete(id); rej(e); });
+});
+let S = null;              // 最新状态
+let dragging = false, editingCurve = null, localLight = null, ignoreFixedUntil = 0;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function toast(msg, err) {
+  const t = $("#toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast", 2600);
+}
+async function act(m, a, okMsg) {
+  try { const r = await call(m, a); if (okMsg) toast(okMsg); refresh(); return r; }
+  catch (e) { toast(String(e.message || e), true); throw e; }
+}
+
+/* ---------- 导航 ---------- */
+$$("nav button[data-p]").forEach(b => b.onclick = () => {
+  $$("nav button[data-p]").forEach(x => x.classList.toggle("on", x === b));
+  $$(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + b.dataset.p));
+  requestAnimationFrame(() => { drawChart(); drawCurve(); });
+});
+
+/* ---------- 概览 ---------- */
+const fmtT = v => v == null ? "--" : v.toFixed(0) + "°C";
+const MODE_NAME = { auto: "温控自动", fixed: "固定转速", gear: "手动档位" };
+
+function renderOverview() {
+  const p = S.pulse, cap = S.cap || 4000;
+  $("#rpm").textContent = p ? p.currentRpm : "--";
+  $("#tgt").textContent = p ? p.targetRpm : "--";
+  $("#cap").textContent = S.connected ? cap : "--";
+  $("#rpmBar").style.width = p ? Math.min(100, p.currentRpm / 4000 * 100) + "%" : "0";
+  const m = S.config.mode;
+  $("#modeChip").textContent = MODE_NAME[m] + (m === "gear" ? " " + S.config.gear : "") + (p ? " · 设备：" + p.mode : "");
+  $("#cpuT").textContent = fmtT(S.cpu); $("#gpuT").textContent = fmtT(S.gpu);
+  $("#pwr").textContent = S.power || "--"; $("#fw").textContent = S.firmware || "--";
+}
+
+function setupCanvas(cv) {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  // CSS 高度只取一次原始 height 属性；之后 cv.height 是乘过 DPR 的物理像素
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height");
+  const h = +cv.dataset.h;
+  const pw = Math.round(r.width * dpr), ph = Math.round(h * dpr);
+  if (cv.width !== pw || cv.height !== ph) {
+    cv.width = pw; cv.height = ph; cv.style.height = h + "px";
+  }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w: r.width, h };
+}
+
+function drawChart() {
+  const cv = $("#chart"); if (!S || !cv.offsetParent) return;
+  const { ctx, w, h } = setupCanvas(cv);
+  const L = 44, R = 40, T = 8, B = 22, pw = w - L - R, ph = h - T - B;
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = "11px Segoe UI, sans-serif"; ctx.fillStyle = css("--muted"); ctx.strokeStyle = css("--line"); ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = T + ph * i / 4; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+    ctx.textAlign = "right"; ctx.fillText(4000 - i * 1000, L - 6, y + 4);
+    ctx.textAlign = "left"; ctx.fillText((100 - i * 20) + "°", L + pw + 6, y + 4);
+  }
+  const H = S.history || []; if (H.length < 2) return;
+  const N = 150, x = i => L + pw * (i + N - H.length) / (N - 1);
+  const line = (get, max, min, color, dash) => {
+    ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash(dash || []);
+    let started = false;
+    H.forEach((s, i) => {
+      const v = get(s); if (v == null || (max === 4000 && v === 0)) { started = false; return; }
+      const y = T + ph * (1 - (Math.max(min, Math.min(max, v)) - min) / (max - min));
+      started ? ctx.lineTo(x(i), y) : ctx.moveTo(x(i), y); started = true;
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+  };
+  line(s => s.target, 4000, 0, css("--rpm") + "66", [4, 4]);
+  line(s => s.rpm, 4000, 0, css("--rpm"));
+  line(s => s.cpu, 100, 20, css("--cpu"));
+  line(s => s.gpu, 100, 20, css("--gpu"));
+  ctx.textAlign = "left"; ctx.fillStyle = css("--muted"); ctx.fillText("−5 分钟", L, h - 6);
+  ctx.textAlign = "right"; ctx.fillText("现在", L + pw, h - 6);
+}
+
+/* ---------- 风扇 ---------- */
+$$("#modeSeg button").forEach(b => b.onclick = () => {
+  const m = b.dataset.m;
+  const a = { mode: m, gear: S.config.gear, rpm: S.config.fixedRpm };
+  act("setMode", a, "已切换到" + MODE_NAME[m]);
+});
+
+function renderFan() {
+  const c = S.config, m = c.mode;
+  $$("#modeSeg button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+  $("#autoBox").style.display = m === "auto" ? "" : "none";
+  $("#fixedBox").style.display = m === "fixed" ? "" : "none";
+  $("#gearBox").style.display = m === "gear" ? "" : "none";
+  $("#fanNow").textContent = S.pulse ? `当前 ${S.pulse.currentRpm} / 目标 ${S.pulse.targetRpm} rpm` : "";
+  // 预设
+  const pr = $("#presets"); const items = (S.presets || []).map((p, i) => ({ i, name: p.name })).concat([{ i: -1, name: "我的曲线" }]);
+  const key = items.map(x => x.name).join("|") + c.preset;
+  if (pr._k !== key) {
+    pr._k = key; pr.innerHTML = "";
+    items.forEach(it => {
+      const b = document.createElement("button"); b.className = "pill" + (it.i === c.preset ? " on" : ""); b.textContent = it.name;
+      b.onclick = () => {
+        const base = it.i >= 0 ? S.presets[it.i] : null;
+        act("setCurve", { preset: it.i, cpu: base ? base.cpu : c.cpu, gpu: base ? base.gpu : c.gpu, sameCurve: c.sameCurve, step: c.step }, "已应用曲线：" + it.name);
+      };
+      pr.appendChild(b);
+    });
+  }
+  $("#stepSw").checked = c.step;
+  $("#sepSw").checked = !c.sameCurve;
+  // 「GPU 使用独立曲线」只对「我的曲线」有意义；官方预设本身就带 CPU/GPU 两条曲线
+  $("#sepSw").closest("label").style.display = c.preset < 0 ? "" : "none";
+  const gpuTab = $$("#curveSeg button")[1];
+  gpuTab.style.display = c.preset < 0 && c.sameCurve ? "none" : "";
+  if (gpuTab.style.display === "none" && curveTab === "gpu") $$("#curveSeg button")[0].click();
+  // 固定
+  const cap = S.cap || 4000;
+  $("#fixedR").max = cap; $("#fixedMax").textContent = cap;
+  if (Date.now() > ignoreFixedUntil) { $("#fixedR").value = c.fixedRpm; $("#fixedVal").textContent = c.fixedRpm + " rpm"; }
+  // 档位
+  const g = $("#gears");
+  if (!g.children.length) {
+    [["静音", 1700], ["标准", 2400], ["性能", 3000], ["狂暴", 4000]].forEach(([n, r], i) => {
+      const b = document.createElement("button"); b.className = "gear"; b.dataset.g = i + 1;
+      b.innerHTML = `<b>${i + 1}</b><span>${n} · 约 ${r}</span>`;
+      b.onclick = () => act("setMode", { mode: "gear", gear: i + 1 }, `已切到档位 ${i + 1}`);
+      g.appendChild(b);
+    });
+  }
+  $$(".gear").forEach(b => b.classList.toggle("on", m === "gear" && +b.dataset.g === c.gear));
+  if (!dragging) drawCurve();
+}
+$("#fixedR").oninput = e => { ignoreFixedUntil = Date.now() + 3000; $("#fixedVal").textContent = e.target.value + " rpm"; };
+$("#fixedR").onchange = e => act("setMode", { mode: "fixed", rpm: +e.target.value }, "已设定 " + e.target.value + " rpm");
+$("#stepSw").onchange = e => { const c = S.config; const cur = currentCurves(); act("setCurve", { preset: c.preset, cpu: cur.cpu, gpu: cur.gpu, sameCurve: c.sameCurve, step: e.target.checked }); };
+$("#sepSw").onchange = e => { const cur = currentCurves(); act("setCurve", { preset: -1, cpu: cur.cpu, gpu: cur.gpu, sameCurve: !e.target.checked, step: S.config.step }); };
+let curveTab = "cpu";
+$$("#curveSeg button").forEach(b => b.onclick = () => { curveTab = b.dataset.c; $$("#curveSeg button").forEach(x => x.classList.toggle("on", x === b)); drawCurve(); });
+
+function currentCurves() {
+  const c = S.config;
+  if (c.preset >= 0 && S.presets && S.presets[c.preset]) return { cpu: S.presets[c.preset].cpu, gpu: S.presets[c.preset].gpu };
+  return { cpu: c.cpu, gpu: c.sameCurve ? c.cpu : c.gpu };
+}
+
+const CV = { L: 50, R: 16, T: 12, B: 28, tMin: 20, tMax: 100, rMin: 1000, rMax: 4200 };
+function curveGeom(w, h) {
+  const pw = w - CV.L - CV.R, ph = h - CV.T - CV.B;
+  return {
+    x: t => CV.L + pw * (t - CV.tMin) / (CV.tMax - CV.tMin),
+    y: r => CV.T + ph * (1 - (r - CV.rMin) / (CV.rMax - CV.rMin)),
+    r: y => CV.rMin + (1 - (y - CV.T) / ph) * (CV.rMax - CV.rMin), pw, ph
+  };
+}
+function drawCurve() {
+  const cv = $("#curve"); if (!S || !cv.offsetParent) return;
+  const { ctx, w, h } = setupCanvas(cv), G = curveGeom(w, h);
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = "11px Segoe UI, sans-serif"; ctx.lineWidth = 1;
+  for (let t = 20; t <= 100; t += 10) {
+    ctx.strokeStyle = css("--line"); ctx.beginPath(); ctx.moveTo(G.x(t), CV.T); ctx.lineTo(G.x(t), CV.T + G.ph); ctx.stroke();
+    ctx.fillStyle = css("--muted"); ctx.textAlign = "center"; ctx.fillText(t + "°", G.x(t), h - 8);
+  }
+  for (let r = 1000; r <= 4000; r += 500) {
+    ctx.strokeStyle = css("--line"); ctx.beginPath(); ctx.moveTo(CV.L, G.y(r)); ctx.lineTo(CV.L + G.pw, G.y(r)); ctx.stroke();
+    ctx.fillStyle = css("--muted"); ctx.textAlign = "right"; ctx.fillText(r, CV.L - 6, G.y(r) + 4);
+  }
+  const cap = S.cap || 4000;
+  ctx.fillStyle = css("--bad") + "14"; ctx.fillRect(CV.L, CV.T, G.pw, G.y(cap) - CV.T);
+  ctx.fillStyle = css("--muted"); ctx.textAlign = "left"; ctx.fillText("供电上限 " + cap, CV.L + 6, G.y(cap) - 4);
+
+  const cur = editingCurve || currentCurves();
+  const pts = [...cur[curveTab]].sort((a, b) => a[0] - b[0]);
+  const color = curveTab === "cpu" ? css("--cpu") : css("--gpu");
+  // 另一条曲线淡显
+  const other = curveTab === "cpu" ? "gpu" : "cpu";
+  if (!S.config.sameCurve || S.config.preset >= 0) plotLine(ctx, G, [...cur[other]].sort((a, b) => a[0] - b[0]), (other === "cpu" ? css("--cpu") : css("--gpu")) + "55", S.config.step, w);
+  plotLine(ctx, G, pts, color, S.config.step, w);
+  pts.forEach(p => { ctx.beginPath(); ctx.arc(G.x(p[0]), G.y(p[1]), 6, 0, 7); ctx.fillStyle = css("--panel"); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = color; ctx.stroke(); });
+  // 当前温度 / 目标
+  [[S.cpu, css("--cpu"), "CPU"], [S.gpu, css("--gpu"), "GPU"]].forEach(([t, c, n]) => {
+    if (t == null) return; const x = G.x(Math.max(CV.tMin, Math.min(CV.tMax, t)));
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, CV.T); ctx.lineTo(x, CV.T + G.ph); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = c; ctx.textAlign = "center"; ctx.fillText(`${n} ${t.toFixed(0)}°`, x, CV.T + 10 + (n === "GPU" ? 13 : 0));
+  });
+  if (S.config.mode === "auto" && S.target) {
+    const y = G.y(S.target); ctx.setLineDash([2, 3]); ctx.strokeStyle = css("--rpm"); ctx.beginPath(); ctx.moveTo(CV.L, y); ctx.lineTo(CV.L + G.pw, y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = css("--rpm"); ctx.textAlign = "right"; ctx.fillText("目标 " + S.target, CV.L + G.pw - 4, y - 4);
+  }
+}
+function plotLine(ctx, G, pts, color, step, w) {
+  if (!pts.length) return;
+  ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+  ctx.moveTo(G.x(CV.tMin), G.y(pts[0][1]));
+  pts.forEach((p, i) => {
+    if (step && i > 0) ctx.lineTo(G.x(p[0]), G.y(pts[i - 1][1]));
+    ctx.lineTo(G.x(p[0]), G.y(p[1]));
+  });
+  ctx.lineTo(G.x(CV.tMax), G.y(pts[pts.length - 1][1]));
+  ctx.stroke();
+}
+(() => {
+  const cv = $("#curve"); let idx = -1;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r.width, r.height]; };
+  cv.onpointerdown = e => {
+    if (!S) return; const [mx, my, w, h] = pos(e), G = curveGeom(w, h);
+    const cur = currentCurves(); const pts = [...cur[curveTab]].sort((a, b) => a[0] - b[0]);
+    idx = pts.findIndex(p => Math.hypot(G.x(p[0]) - mx, G.y(p[1]) - my) < 14);
+    if (idx < 0) return;
+    editingCurve = { cpu: [...cur.cpu].sort((a, b) => a[0] - b[0]).map(p => [...p]), gpu: [...cur.gpu].sort((a, b) => a[0] - b[0]).map(p => [...p]) };
+    dragging = true; cv.setPointerCapture(e.pointerId);
+  };
+  cv.onpointermove = e => {
+    if (!dragging) return; const [, my, w, h] = pos(e), G = curveGeom(w, h);
+    const r = Math.round(Math.max(1300, Math.min(4000, G.r(my))) / 100) * 100;
+    editingCurve[curveTab][idx][1] = r;
+    if (S.config.sameCurve) {
+      const src = editingCurve[curveTab].map(p => [...p]);
+      editingCurve.cpu = src; editingCurve.gpu = src.map(p => [...p]);
+    }
+    drawCurve();
+  };
+  cv.onpointerup = async () => {
+    if (!dragging) return; dragging = false;
+    const ec = editingCurve;
+    try { await act("setCurve", { preset: -1, cpu: ec.cpu, gpu: ec.gpu, sameCurve: S.config.sameCurve, step: S.config.step }, "曲线已保存"); }
+    finally { editingCurve = null; }
+  };
+})();
+
+/* ---------- 灯效 ---------- */
+const EFFECTS = [
+  ["pure", "纯色", 1, 1], ["breathe", "呼吸", 1, 5], ["rotate", "旋转", 1, 6], ["streamer", "流光", 0, 0],
+  ["multi", "三色分区", 3, 3], ["leds", "逐灯颜色", 6, 6], ["smart", "温控变色", 0, 0],
+];
+const SPEED_EFFECTS = ["breathe", "rotate", "streamer"];
+const DEFAULT_COLS = ["#ff0000", "#00ff00", "#0000ff", "#ffff00", "#00ffff", "#ff00ff"];
+
+function lightState() {
+  if (!localLight) {
+    const l = S.config.light;
+    localLight = { effect: l.effect || "streamer", colors: (l.colors && l.colors.length ? l.colors : ["#0000ff"]).slice(), speed: l.speed || "medium", brightness: l.brightness ?? 100, smartLevel: l.smartLevel || 1 };
+  }
+  return localLight;
+}
+function fitColors(L) {
+  const e = EFFECTS.find(x => x[0] === L.effect); const [, , mn, mx] = e;
+  while (L.colors.length < mn) L.colors.push(DEFAULT_COLS[L.colors.length % 6]);
+  if (mx && L.colors.length > mx) L.colors.length = mx;
+}
+function renderLight(force) {
+  const L = lightState();
+  const ef = $("#effects");
+  if (!ef.children.length) EFFECTS.forEach(([k, n]) => {
+    const b = document.createElement("button"); b.className = "effect"; b.dataset.e = k; b.textContent = n;
+    b.onclick = () => { L.effect = k; fitColors(L); renderLight(true); };
+    ef.appendChild(b);
+  });
+  $$(".effect").forEach(b => b.classList.toggle("on", b.dataset.e === L.effect));
+  const e = EFFECTS.find(x => x[0] === L.effect);
+  $("#colorBox").style.display = e[3] ? "" : "none";
+  $("#speedBox").style.display = SPEED_EFFECTS.includes(L.effect) ? "" : "none";
+  $("#smartBox").style.display = L.effect === "smart" ? "" : "none";
+  $("#brightBox").style.display = L.effect === "smart" ? "none" : "";
+  if (force || !$("#colors").children.length) {
+    const box = $("#colors"); box.innerHTML = "";
+    L.colors.forEach((c, i) => {
+      const inp = document.createElement("input"); inp.type = "color"; inp.value = c;
+      inp.oninput = () => { L.colors[i] = inp.value; startPreview(); };
+      inp.oncontextmenu = ev => { ev.preventDefault(); if (L.colors.length > e[2] && L.colors.length > 1) { L.colors.splice(i, 1); renderLight(true); } };
+      box.appendChild(inp);
+    });
+    if (L.colors.length < e[3] && e[3] !== e[2]) {
+      const add = document.createElement("button"); add.className = "mini"; add.textContent = "+"; add.title = "添加颜色";
+      add.onclick = () => { L.colors.push(DEFAULT_COLS[L.colors.length % 6]); renderLight(true); };
+      box.appendChild(add);
+    }
+    if (e[3] > e[2]) { const s = document.createElement("span"); s.className = "hint"; s.style.margin = "0"; s.textContent = "右键色块可删除"; box.appendChild(s); }
+    const ss = $("#smartSeg"); ss.innerHTML = "";
+    [["1", "档 1"], ["2", "档 2"], ["3", "档 3"], ["4", "档 4"], ["5", "超频"]].forEach(([v, n]) => {
+      const b = document.createElement("button"); b.textContent = n; b.className = +v === L.smartLevel ? "on" : "";
+      b.onclick = () => { L.smartLevel = +v; renderLight(true); }; ss.appendChild(b);
+    });
+    startPreview();
+  }
+  $$("#speedSeg button").forEach(b => b.classList.toggle("on", b.dataset.s === L.speed));
+  $("#brightR").value = L.brightness; $("#brightVal").textContent = L.brightness + "%";
+}
+$$("#speedSeg button").forEach(b => b.onclick = () => { lightState().speed = b.dataset.s; renderLight(true); });
+$("#brightR").oninput = e => { lightState().brightness = +e.target.value; $("#brightVal").textContent = e.target.value + "%"; startPreview(); };
+$("#applyLight").onclick = async () => {
+  const b = $("#applyLight"); b.disabled = true; b.textContent = "正在下发…";
+  try { await act("applyLight", lightState(), "灯效已应用"); } finally { b.disabled = false; b.textContent = "应用到设备"; }
+};
+$("#lightOn").onclick = () => act("lightPower", { on: true }, "已开灯");
+$("#lightOff").onclick = () => act("lightPower", { on: false }, "已关灯");
+
+// 预览：复刻协议里的帧结构 frames[led][frame]
+const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function buildFrames(L) {
+  const B = [0, 0, 0], F = Array.from({ length: 6 }, () => Array(10).fill(B)); let end = 0;
+  const cols = L.colors.map(hex2rgb);
+  switch (L.effect) {
+    case "pure": F.forEach(l => l[0] = cols[0]); break;
+    case "breathe": end = Math.min(cols.length * 2 - 1, 9); F.forEach(l => { for (let j = 0; j < 10; j++) if (j % 2 === 1 && j <= cols.length * 2) l[j] = cols[(j >> 1) % cols.length]; }); break;
+    case "rotate": end = 5; for (let k = 0; k < 6; k++) cols.forEach((c, i) => F[k][(6 + i - k) % 6] = c); break;
+    case "streamer": { end = 5; const p = [[0, 0, 255], [0, 127, 127], [0, 255, 0], [127, 127, 0], [255, 0, 0], [127, 0, 127]]; for (let k = 0; k < 6; k++) for (let u = 0; u < 6; u++) F[k][u] = p[(u + k % 3) % 6]; break; }
+    case "multi": for (let j = 0; j < 3; j++) { F[j][0] = cols[j % cols.length]; F[j + 3][0] = cols[j % cols.length]; } break;
+    case "leds": cols.forEach((c, i) => { if (i < 6) F[i][0] = c; }); break;
+    case "smart": { const lv = [[0, 160, 255], [0, 220, 120], [255, 200, 0], [255, 90, 0], [255, 0, 60]][L.smartLevel - 1]; F.forEach(l => l[0] = lv); break; }
+  }
+  return { F, end };
+}
+let pvTimer = null;
+function startPreview() {
+  const ring = $("#ring");
+  if (!ring.children.length) for (let i = 0; i < 6; i++) { const d = document.createElement("i"); const a = -Math.PI / 2 + i * Math.PI / 3; d.style.transform = `translate(${Math.cos(a) * 56}px,${Math.sin(a) * 56}px)`; ring.appendChild(d); }
+  clearInterval(pvTimer);
+  const L = lightState(), { F, end } = buildFrames(L), br = L.effect === "smart" ? 1 : L.brightness / 100;
+  const ms = { fast: 5, medium: 10, slow: 15 }[L.speed] * 40;
+  let f = 0;
+  const paint = () => {
+    [...ring.children].forEach((d, i) => {
+      const c = F[i][f].map(v => Math.round(v * br)), s = `rgb(${c})`;
+      d.style.transitionDuration = ms + "ms"; d.style.background = s; d.style.setProperty("--glow", c.some(v => v > 0) ? s : "transparent");
+    });
+    f = end ? (f + 1) % (end + 1) : 0;
+  };
+  paint(); if (end) pvTimer = setInterval(paint, ms);
+}
+
+/* ---------- 设置 ---------- */
+$("#autoStartSw").onchange = e => act("deviceOption", { autoStart: e.target.checked }, "已更新");
+$("#gearLedSw").onchange = e => act("deviceOption", { gearLed: e.target.checked }, "已更新");
+$$("#smartStopSeg button").forEach(b => b.onclick = () => act("deviceOption", { smartStop: +b.dataset.v }, "已更新"));
+const tuning = () => ({ smoothing: +$("#smoothR").value, downDelay: +$("#downDelay").value, downStep: +$("#downStep").value, exitGear: +$("#exitGear").value });
+$("#smoothR").oninput = e => $("#smoothVal").textContent = (+e.target.value).toFixed(2);
+["#smoothR", "#downDelay", "#downStep", "#exitGear"].forEach(s => $(s).onchange = () => act("setTuning", tuning(), "已保存"));
+$("#loginSw").onchange = e => act("launchAtLogin", { on: e.target.checked }, e.target.checked ? "已设为开机启动" : "已取消开机启动");
+
+function renderSettings() {
+  const p = S.pulse, c = S.config, focused = document.activeElement;
+  if (p) {
+    $("#autoStartSw").checked = p.autoStart; $("#gearLedSw").checked = p.gearLed;
+    $$("#smartStopSeg button").forEach(b => b.classList.toggle("on", +b.dataset.v === p.smartStop));
+  }
+  ["#autoStartSw", "#gearLedSw"].forEach(s => $(s).disabled = !S.connected);
+  if (focused !== $("#smoothR")) { $("#smoothR").value = c.smoothing; $("#smoothVal").textContent = c.smoothing.toFixed(2); }
+  if (focused !== $("#downDelay")) $("#downDelay").value = c.downDelay;
+  if (focused !== $("#downStep")) $("#downStep").value = c.downStep;
+  if (focused !== $("#exitGear")) $("#exitGear").value = c.exitGear;
+  $("#loginSw").checked = S.launchAtLogin;
+  $("#addr").textContent = c.addr || "自动（Windows 已配对的 BS2 设备）"; $("#cpuSrc").textContent = S.cpuSource;
+}
+
+/* ---------- 刷新 ---------- */
+function renderConn() {
+  const d = $("#connDot"), t = $("#connText"), bn = $("#banner");
+  if (S.connected) { d.className = "dot ok"; t.textContent = "已连接"; }
+  else if (S.connecting) { d.className = "dot wait"; t.textContent = "连接中…"; }
+  else { d.className = "dot bad"; t.textContent = "未连接"; }
+  if (S.officialRunning) { bn.className = "banner warn"; bn.textContent = "检测到飞智空间站正在运行，它会覆盖这里的设置。请先在托盘退出它。"; }
+  else if (!S.connected && S.error) { bn.className = "banner bad"; bn.textContent = "设备未连接：" + S.error + "（每 5 秒自动重试）"; }
+  else bn.className = "banner";
+}
+let inflight = false;
+async function refresh() {
+  if (inflight) return; inflight = true;
+  try { S = await call("state", { history: true }); }
+  catch (e) { return; }
+  finally { inflight = false; }
+  renderConn(); renderOverview(); renderFan(); renderLight(false); renderSettings(); drawChart();
+}
+window.addEventListener("resize", () => { drawChart(); drawCurve(); });
+const boot = () => { if (window.bs2post) { refresh(); setInterval(refresh, 1000); } else setTimeout(boot, 50); };
+boot();
+</script>
+</body>
+</html>
